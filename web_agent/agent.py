@@ -35,8 +35,12 @@ class WebAgent:
     async def stop(self):
         await self.observer.stop()
 
-    async def run(self, task: str, max_steps: int = 15):
-        print(f"Starting task: {task}")
+    async def run(self, task: str, max_steps: int = 15, on_event=None):
+        async def emit(event_type: str, data: dict):
+            if on_event:
+                await on_event({"type": event_type, **data})
+
+        await emit("log", {"message": f"Starting task: {task}"})
         
         # We need a starting point if we aren't anywhere
         current_url = self.observer.page.url if self.observer.page else "about:blank"
@@ -46,17 +50,18 @@ class WebAgent:
         history = []
 
         for step in range(max_steps):
-            print(f"\\n--- Step {step + 1} ---")
+            await emit("log", {"message": f"\\n--- Step {step + 1} ---"})
             
             # 1. Observe
             page_state = await self.observer.observe()
             current_url = self.observer.page.url
+            await emit("state", {"dom": page_state, "url": current_url})
             
             history_str = "\\n".join([f"Step {i+1}: {h}" for i, h in enumerate(history)])
             prompt = f"Task: {task}\\nCurrent URL: {current_url}\\n\\nAction History:\\n{history_str}\\n\\nPage State:\\n{page_state}\\n\\nWhat is the next action? Do not repeat the same action if it was already completed successfully."
             
             # 2. Think (Call LLM)
-            print("Thinking...")
+            await emit("log", {"message": "Thinking..."})
             response = self.client.models.generate_content(
                 model=self.model_name,
                 contents=prompt,
@@ -68,13 +73,28 @@ class WebAgent:
                 ),
             )
             
+            # Extract token usage
+            if response.usage_metadata:
+                usage = {
+                    "prompt_tokens": response.usage_metadata.prompt_token_count,
+                    "candidates_tokens": response.usage_metadata.candidates_token_count,
+                    "total_tokens": response.usage_metadata.total_token_count
+                }
+                await emit("usage", usage)
+            
             action: AgentAction = response.parsed
             
-            print(f"Thought: {action.thought}")
-            print(f"Action: {action.action_name} | ID: {action.element_id} | URL: {action.url} | Text: {action.text}")
+            await emit("thought", {"text": action.thought})
+            await emit("action", {
+                "action": action.action_name,
+                "id": action.element_id,
+                "url": action.url,
+                "text": action.text,
+                "key": action.key
+            })
             
             if action.action_name == "done":
-                print("Task complete!")
+                await emit("log", {"message": "Task complete!"})
                 break
                 
             # 3. Act
@@ -85,7 +105,7 @@ class WebAgent:
                 "key": action.key
             }
             result = await self.action_engine.execute_action(action.action_name, **kwargs)
-            print(f"Result: {result}")
+            await emit("result", {"text": result})
             
             # Record in history
             history.append(f"Action: {action.action_name}, ID: {action.element_id}, Text: {action.text}, Key: {action.key} -> Result: {result}")
@@ -94,4 +114,4 @@ class WebAgent:
             await asyncio.sleep(1)
             
         else:
-            print(f"Task stopped after reaching max steps ({max_steps}).")
+            await emit("log", {"message": f"Task stopped after reaching max steps ({max_steps})."})

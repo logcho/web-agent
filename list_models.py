@@ -1,5 +1,8 @@
 import os
 from google import genai
+from dotenv import load_dotenv
+
+load_dotenv()
 
 def list_available_models():
     api_key = os.environ.get("GEMINI_API_KEY")

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Agent GUI</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar: Stats & DOM State -->
+        <aside class="sidebar">
+            <div class="glass-panel stat-box">
+                <h3>Token Usage</h3>
+                <div class="stat-row">
+                    <span>Prompt:</span> <span id="prompt-tokens">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Candidates:</span> <span id="candidates-tokens">0</span>
+                </div>
+                <div class="stat-row total">
+                    <span>Total Session:</span> <span id="total-tokens">0</span>
+                </div>
+            </div>
+            
+            <div class="glass-panel dom-box">
+                <h3>Current URL</h3>
+                <div id="current-url" class="url-bar">about:blank</div>
+                
+                <h3 class="mt">DOM State</h3>
+                <pre id="dom-state">Awaiting observation...</pre>
+            </div>
+        </aside>
+
+        <!-- Main Content: Chat & Logs -->
+        <main class="main-content">
+            <header>
+                <h1>Antigravity Web Agent</h1>
+            </header>
+            
+            <div class="glass-panel log-container" id="log-container">
+                <!-- Messages will be injected here -->
+                <div class="message system">Agent is ready. Enter a task below to begin.</div>
+            </div>
+            
+            <div class="input-area glass-panel">
+                <input type="text" id="task-input" placeholder="e.g. Go to Hacker News and search for Python..." />
+                <button id="start-btn">Start Agent</button>
+            </div>
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

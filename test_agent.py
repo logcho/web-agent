@@ -1,6 +1,9 @@
 import asyncio
 import os
+from dotenv import load_dotenv
 from web_agent import WebAgent
+
+load_dotenv()
 
 async def main():
     if not os.environ.get("GEMINI_API_KEY"):
